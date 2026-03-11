@@ -3,14 +3,25 @@
 .env.local
 .env.*.local
 
+# SSH keys and credentials
+y
+y.pub
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
 # Docker volumes data
 postgres_data/
 pgadmin_data/
 registry_data/
 
 # Registry authentication
-registry/auth/htpasswd
+registry/auth/
 nginx/.htpasswd
+*.htpasswd
 
 # Logs
 *.log
@@ -37,6 +48,9 @@ desktop.ini
 # Backup files
 *.bak
 *.backup
+
+# Node
+node_modules/
 
 # Docker
 .dockerignore

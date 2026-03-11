@@ -1,47 +1,50 @@
-# AutoPremium - Production Docker Compose Infrastructure
+# AutoPremium — Лид-генерация для премиум автосервиса
 
-Production-ready Docker Compose инфраструктура для веб-приложения на Ubuntu 20.04+.
+Production-ready Docker Compose инфраструктура для веб-приложения лид-генерации (премиум автосервис) на Ubuntu 20.04+.
 
 ## 📋 Описание
 
-Инфраструктура включает:
-- **Nginx** - Reverse proxy и единственная точка входа
-- **PostgreSQL 15** - База данных с persistent storage
-- **pgAdmin** - Веб-интерфейс для управления БД
-- **Docker Registry** - Приватный реестр Docker образов с авторизацией
-- **Watchtower** - Автоматическое обновление контейнеров
+Полнофункциональное приложение:
+- **Frontend** — форма заявки с трекингом поведения (Vite, vanilla JS)
+- **Backend** — FastAPI, CRUD, PostgreSQL (приватный, только внутри сети)
+- **Nginx** — reverse proxy, единственная точка входа
+- **PostgreSQL 15** — БД с persistent storage
+- **pgAdmin** — веб-интерфейс для управления БД
+- **Docker Registry** — приватный реестр с авторизацией
+- **Watchtower** — автообновление контейнеров
 
 ## 🏗️ Архитектура
 
 ```
 ┌─────────────┐
-│   Nginx     │ (Порт 80) - Единственная точка входа
+│   Nginx     │ (Порт 80) — / (frontend), /api/, /docs, /pgadmin/, /registry/
 └──────┬──────┘
        │
-   ┌───┴───┐
-   │       │
-┌──▼──┐ ┌──▼──────┐
-│pgAdmin│ │Registry│
-└──┬───┘ └────────┘
-   │
-┌──▼──────┐
-│PostgreSQL│
-└─────────┘
+   ┌───┴───────┬────────────┐
+   │           │            │
+┌──▼──┐   ┌───▼───┐   ┌────▼────┐
+│Frontend│ │Backend│   │pgAdmin  │
+│ (dist) │ │FastAPI│   │Registry │
+└───────┘ └───┬───┘   └─────────┘
+              │
+         ┌────▼────┐
+         │PostgreSQL│
+         └─────────┘
 ```
 
 ### Сети
 
-- **frontend_net**: Nginx, Registry, Backend (когда будет добавлен)
+- **frontend_net**: Nginx, Registry, Backend
 - **backend_net**: PostgreSQL, pgAdmin, Backend
+- Backend не пробрасывает порты — доступ только через Nginx
 
 ### Безопасность
 
 - Изоляция контейнеров через Docker networks
 - Nginx не имеет прямого доступа к PostgreSQL
 - Registry требует авторизацию через htpasswd
-- pgAdmin доступен только локально (localhost:5050)
+- pgAdmin: 512M RAM, доступ через Nginx /pgadmin/
 - Ограничены ресурсы контейнеров (CPU, память)
-- Прямой доступ к Registry на порту 5000 закрыт
 
 ## 🚀 Быстрый старт
 
@@ -117,9 +120,26 @@ docker compose logs -f
 
 ### Доступ к сервисам
 
-#### Nginx
-- URL: `http://YOUR_SERVER_IP`
-- Статус: `http://YOUR_SERVER_IP/health`
+#### Frontend (форма заявки)
+- URL: `http://YOUR_SERVER_IP/`
+- Форма с полями: контакты, бизнес, задача, бюджет, способ связи
+- Трекинг поведения: время на странице, клики, возвраты
+
+#### Backend API
+- Swagger UI: `http://YOUR_SERVER_IP/docs`
+- OpenAPI: `http://YOUR_SERVER_IP/openapi.json`
+- Health: `http://YOUR_SERVER_IP/health`
+
+**API endpoints:**
+| Метод | Endpoint | Описание |
+|-------|----------|----------|
+| POST | `/api/submit/` | Отправка заявки (lead + behavior) |
+| GET/POST | `/api/leads/` | Список и создание заявок |
+| GET/PATCH/DELETE | `/api/leads/{id}` | Одна заявка |
+| GET/POST | `/api/lead-behaviors/` | Поведение пользователей |
+| GET | `/api/lead-behaviors/by-lead/{id}` | Поведение по lead |
+| GET/POST | `/api/admin-config/` | Конфиг (services, budget_ranges) |
+| GET | `/api/admin-config/key/{key}` | Конфиг по ключу |
 
 #### pgAdmin
 - URL: `http://localhost:5050` (только локально)
@@ -191,8 +211,46 @@ autoPremium/
 ├── registry/
 │   ├── config.yml          # Конфигурация Registry
 │   └── auth/               # Директория для авторизации
-└── backend/                # Для будущего backend
+├── backend/
+│   ├── main.py
+│   ├── seed_data.py        # Тестовые данные (премиум авто)
+│   ├── core/database.py
+│   ├── models/              # Lead, LeadBehavior, AdminConfig
+│   ├── schemas/
+│   ├── routes/
+│   ├── Dockerfile
+│   └── requirements.txt
+└── frontend/
+    ├── index.html
+    ├── style.css
+    ├── main.js
+    ├── build.sh             # npm install && npm run build
+    ├── vite.config.js
+    ├── package.json
+    └── dist/                # Собранный фронт (nginx)
 ```
+
+## 🔨 Сборка Frontend
+
+```bash
+cd frontend
+./build.sh
+# или
+npm install && npm run build
+```
+
+После сборки `dist/` обновляется, Nginx автоматически отдаёт новую версию.
+
+## 🌱 Тестовые данные
+
+Заполнение БД тестовыми данными (премиум автосервис):
+
+```bash
+docker cp backend/seed_data.py backend:/app/seed_data.py
+docker exec backend python seed_data.py
+```
+
+Добавляет: 5 leads, 5 lead_behaviors, 5 admin_configs (services, budget_ranges и др.).
 
 ## 🔒 Безопасность
 
@@ -257,11 +315,12 @@ docker compose up -d --force-recreate <service-name>
 
 ## 🚧 Планы развития
 
-- [ ] Добавление backend контейнера
+- [x] Backend (FastAPI)
+- [x] Frontend (Vite, форма заявки)
+- [x] Трекинг поведения пользователей
 - [ ] Настройка CI/CD
 - [ ] Добавление мониторинга (Prometheus, Grafana)
 - [ ] Настройка SSL/TLS сертификатов
-- [ ] Добавление frontend build контейнера
 
 ## 📄 Лицензия
 

@@ -187,3 +187,73 @@
 ### Статус:
 - ✅ pgAdmin доступен через Nginx на /pgadmin/
 - ✅ Все контейнеры работают корректно
+
+---
+
+## Версия 1.5 - 11.03.2026 07:50
+
+### Промпт:
+Создание FastAPI backend для сайта лид-генерации. Три модели: Lead (заявки), LeadBehavior (поведение), AdminConfig (настройки). CRUD, роуты, PostgreSQL, приватный доступ только внутри машины.
+
+### Что сделано:
+
+1. **Структура backend/**:
+   - `core/database.py` — драйвер PostgreSQL (SQLAlchemy + psycopg2), подключение из docker-compose env
+   - `models/` — Lead, LeadBehavior, AdminConfig с SQL в docstring и CRUD-классами
+   - `schemas/` — Pydantic-схемы для валидации
+   - `routes/` — leads, lead_behavior, admin_config, submit
+   - `main.py` — FastAPI app, lifespan с созданием таблиц
+
+2. **Модель Lead** (заявки):
+   - Поля: name, surname, patronymic, business_info, budget, contact_method, comments
+   - Дополнительно: business_niche, company_size, task_volume, role, business_size, need_volume, deadline, task_type, product_interest, preferred_contact_method, convenient_time
+
+3. **Модель LeadBehavior** (1:1 с Lead):
+   - time_on_page_seconds, buttons_clicked, cursor_hover_locations, return_frequency
+
+4. **Модель AdminConfig**:
+   - key, value (JSON), description — для services, budget_ranges и др.
+
+5. **API endpoints**:
+   - POST/GET/PATCH/DELETE /api/leads/
+   - POST/GET/PATCH/DELETE /api/lead-behaviors/
+   - POST/GET/PATCH/DELETE /api/admin-config/
+   - POST /api/submit/ — единая отправка lead + behavior
+
+6. **Docker**:
+   - Backend без проброса портов — доступ только через Nginx (frontend_net + backend_net)
+   - Слушает 0.0.0.0:8000 внутри контейнера
+   - Nginx проксирует /api/ и /health на backend
+
+7. **Проверено**:
+   - curl /health → {"status":"ok"}
+   - curl /api/leads/ → []
+   - POST /api/submit/ → создание заявки
+
+---
+
+## Версия 1.6 - 11.03.2026 08:35
+
+### Промпт:
+Фронтенд на npm/Vite, элитный стиль, Google Fonts, золотые плавающие круги, все поля формы.
+
+### Что сделано:
+
+1. **frontend/** — Vite vanilla проект:
+   - index.html — форма со всеми полями Lead
+   - style.css — Cormorant Garamond + Montserrat, тёмный фон, золотые акценты
+   - main.js — загрузка admin-config, трекинг поведения, submit
+
+2. **Анимация** — 6 полупрозрачных золотых кругов, плавающих по экрану
+
+3. **Поля формы**: имя, фамилия, отчество; ниша, размер компании, роль; тип задачи, продукт, объём, срок; бюджет (ползунок из budget_ranges); способ связи, удобное время; комментарии
+
+4. **Динамика**: services и budget_ranges из /api/admin-config/key/ — если пусто, дефолтные значения
+
+5. **Трекинг**: time_on_page_seconds, buttons_clicked, cursor_hover_locations, return_frequency
+
+6. **Сборка**: `cd frontend && npm install && npm run build` → dist/
+   - Пока dist заполнен копией исходников (работает без Node)
+   - После npm run build — минификация и хеши
+
+7. **Nginx**: volume ./frontend/dist → /usr/share/nginx/html, location / с try_files
