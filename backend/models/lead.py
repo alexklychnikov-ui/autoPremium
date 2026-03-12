@@ -3,6 +3,7 @@ from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 
 from core.database import Base
+from .lead_behavior import LeadBehavior
 
 
 class Lead(Base):
@@ -91,6 +92,7 @@ class LeadCRUD:
         obj = db.query(Lead).filter(Lead.id == lead_id).first()
         if not obj:
             return False
+        db.query(LeadBehavior).filter(LeadBehavior.lead_id == lead_id).delete()
         db.delete(obj)
         db.commit()
         return True

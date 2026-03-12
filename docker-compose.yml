@@ -51,64 +51,61 @@ services:
           cpus: '0.2'
           memory: 256M
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: pgadmin
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
-      PGADMIN_CONFIG_WTF_CSRF_CHECK_ENABLED: 'False'
-      SCRIPT_NAME: /pgadmin
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
-    ports:
-      - "127.0.0.1:5050:80"
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
-    networks:
-      - backend_net
-      - frontend_net
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 512M
-        reservations:
-          cpus: '0.1'
-          memory: 256M
+  # pgadmin:
+  #   image: dpage/pgadmin4:latest
+  #   container_name: pgadmin
+  #   environment:
+  #     PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+  #     PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+  #     PGADMIN_CONFIG_SERVER_MODE: 'False'
+  #     PGADMIN_CONFIG_WTF_CSRF_CHECK_ENABLED: 'False'
+  #     SCRIPT_NAME: /pgadmin
+  #     PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+  #   ports:
+  #     - "127.0.0.1:5050:80"
+  #   volumes:
+  #     - pgadmin_data:/var/lib/pgadmin
+  #   networks:
+  #     - backend_net
+  #     - frontend_net
+  #   restart: unless-stopped
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   labels:
+  #     - "com.centurylinklabs.watchtower.enable=true"
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '0.5'
+  #         memory: 512M
+  #       reservations:
+  #         cpus: '0.1'
+  #         memory: 256M
 
-  registry:
-    image: registry:2
-    container_name: registry
-    # Порт закрыт для прямого доступа - доступ только через Nginx
-    # ports:
-    #   - "5000:5000"
-    volumes:
-      - registry_data:/var/lib/registry
-      - ./registry/auth:/auth:ro
-      - ./registry/config.yml:/etc/docker/registry/config.yml:ro
-    environment:
-      REGISTRY_HTTP_SECRET: ${REGISTRY_HTTP_SECRET:-changeme-secret-key-change-in-production}
-    command: ["/etc/docker/registry/config.yml"]
-    networks:
-      - frontend_net
-    restart: unless-stopped
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 256M
-        reservations:
-          cpus: '0.1'
-          memory: 128M
+  # registry:
+  #   image: registry:2
+  #   container_name: registry
+  #   volumes:
+  #     - registry_data:/var/lib/registry
+  #     - ./registry/auth:/auth:ro
+  #     - ./registry/config.yml:/etc/docker/registry/config.yml:ro
+  #   environment:
+  #     REGISTRY_HTTP_SECRET: ${REGISTRY_HTTP_SECRET:-changeme-secret-key-change-in-production}
+  #   command: ["/etc/docker/registry/config.yml"]
+  #   networks:
+  #     - frontend_net
+  #   restart: unless-stopped
+  #   labels:
+  #     - "com.centurylinklabs.watchtower.enable=true"
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '0.5'
+  #         memory: 256M
+  #       reservations:
+  #         cpus: '0.1'
+  #         memory: 128M
 
   watchtower:
     image: containrrr/watchtower:latest
@@ -131,11 +128,13 @@ services:
   backend:
     build: ./backend
     container_name: backend
+    # Порт не пробрасывается — доступ только через Nginx (frontend_net)
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB:-autoPremium}
       POSTGRES_USER: ${POSTGRES_USER:-Alexander}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
     networks:
       - frontend_net
       - backend_net
@@ -143,8 +142,6 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
     deploy:
       resources:
         limits:

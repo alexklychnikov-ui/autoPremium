@@ -88,6 +88,9 @@ POSTGRES_DB=autoPremium
 POSTGRES_USER=Alexander
 POSTGRES_PASSWORD=your_password
 
+# JWT (админ-панель)
+JWT_SECRET=your-jwt-secret-key
+
 # pgAdmin
 PGADMIN_EMAIL=admin@example.com
 PGADMIN_PASSWORD=your_password
@@ -134,12 +137,25 @@ docker compose logs -f
 | Метод | Endpoint | Описание |
 |-------|----------|----------|
 | POST | `/api/submit/` | Отправка заявки (lead + behavior) |
-| GET/POST | `/api/leads/` | Список и создание заявок |
-| GET/PATCH/DELETE | `/api/leads/{id}` | Одна заявка |
-| GET/POST | `/api/lead-behaviors/` | Поведение пользователей |
-| GET | `/api/lead-behaviors/by-lead/{id}` | Поведение по lead |
-| GET/POST | `/api/admin-config/` | Конфиг (services, budget_ranges) |
-| GET | `/api/admin-config/key/{key}` | Конфиг по ключу |
+| GET/POST | `/api/leads/` | Список и создание заявок (JWT) |
+| GET/PATCH/DELETE | `/api/leads/{id}` | Одна заявка (JWT) |
+| GET/POST | `/api/lead-behaviors/` | Поведение пользователей (JWT) |
+| GET | `/api/lead-behaviors/by-lead/{id}` | Поведение по lead (JWT) |
+| GET/POST | `/api/admin-config/` | Конфиг (services, budget_ranges) (JWT) |
+| GET | `/api/admin-config/key/{key}` | Конфиг по ключу (публичный) |
+| POST | `/api/behavior-metrics/` | Метрики поведения (время, клики, курсор) |
+| GET | `/api/behavior-metrics/` | Список метрик |
+| GET | `/api/behavior-metrics/heatmap/aggregate` | Агрегат для heatmap курсора |
+| GET | `/api/auth/admins-exist` | Есть ли админы (can_register) |
+| POST | `/api/auth/login` | Вход (JWT) |
+| POST | `/api/auth/register` | Регистрация первого админа |
+| GET | `/api/auth/me` | Текущий админ (JWT) |
+
+#### Админ-панель
+- URL: `http://YOUR_SERVER_IP/admin/`
+- JWT авторизация, localStorage токен
+- Список заявок, CRUD для admin_configs (услуги, budget_ranges)
+- Кнопка «Статистика пользователей»: время на странице (день/неделя/месяц), heatmap координат курсора
 
 #### pgAdmin
 - URL: `http://localhost:5050` (только локально)
@@ -215,7 +231,8 @@ autoPremium/
 │   ├── main.py
 │   ├── seed_data.py        # Тестовые данные (премиум авто)
 │   ├── core/database.py
-│   ├── models/              # Lead, LeadBehavior, AdminConfig
+│   ├── core/auth.py        # JWT, bcrypt
+│   ├── models/             # Lead, LeadBehavior, AdminConfig, Admin, BehaviorMetric
 │   ├── schemas/
 │   ├── routes/
 │   ├── Dockerfile
@@ -224,6 +241,10 @@ autoPremium/
     ├── index.html
     ├── style.css
     ├── main.js
+    ├── admin/              # Админ-панель (JWT, CRUD, статистика, heatmap)
+    │   ├── index.html
+    │   ├── admin.js
+    │   └── admin.css
     ├── build.sh             # npm install && npm run build
     ├── vite.config.js
     ├── package.json
@@ -318,6 +339,8 @@ docker compose up -d --force-recreate <service-name>
 - [x] Backend (FastAPI)
 - [x] Frontend (Vite, форма заявки)
 - [x] Трекинг поведения пользователей
+- [x] Админ-панель с JWT
+- [x] CRUD для admin_configs, статистика и heatmap
 - [ ] Настройка CI/CD
 - [ ] Добавление мониторинга (Prometheus, Grafana)
 - [ ] Настройка SSL/TLS сертификатов

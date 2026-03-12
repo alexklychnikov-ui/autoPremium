@@ -51,6 +51,18 @@ desktop.ini
 
 # Node
 node_modules/
+frontend/dist/
 
-# Docker
-.dockerignore
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Cursor
+.cursor/

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoPremium — Админ-панель</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="floating-bg" aria-hidden="true">
+    <span class="circle c1"></span>
+    <span class="circle c2"></span>
+    <span class="circle c3"></span>
+  </div>
+
+  <main class="container">
+    <div id="loginView" class="admin-login">
+      <header class="header">
+        <h1>AutoPremium</h1>
+        <p class="tagline">Вход в админ-панель</p>
+      </header>
+      <form id="authForm" class="form admin-form">
+        <div class="field">
+          <label for="username">Логин</label>
+          <input type="text" id="username" name="username" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+        <div class="form-actions">
+          <button type="submit" id="loginBtn" class="btn-submit">Войти</button>
+          <p id="registerWrap" class="register-hint" style="display:none">Нет аккаунта? <button type="button" id="registerBtn" class="link-btn">Зарегистрироваться</button></p>
+        </div>
+        <p id="authStatus" class="form-status"></p>
+      </form>
+    </div>
+
+    <div id="panelView" class="admin-panel" style="display:none">
+      <header class="header admin-header">
+        <h1>Админ-панель</h1>
+        <p class="tagline">Привет, <span id="adminName"></span></p>
+        <button type="button" id="logoutBtn" class="btn-logout">Выйти</button>
+      </header>
+      <nav class="admin-tabs">
+        <button type="button" class="tab-btn active" data-tab="leads">Заявки клиентов</button>
+        <button type="button" class="tab-btn" data-tab="config">Настройки</button>
+      </nav>
+      <section id="leadsTab" class="tab-content active">
+        <div class="leads-header">
+          <h2>Управление заявками</h2>
+          <div class="leads-header-actions">
+            <button type="button" id="statsBtn" class="toolbar-btn">Статистика пользователей</button>
+            <button type="button" id="leadAddBtn" class="btn-add-lead"><span class="icon-plus">+</span> Добавить заявку</button>
+          </div>
+        </div>
+        <div class="leads-stats-cards">
+          <div class="stat-card stat-total">
+            <span class="stat-icon">📋</span>
+            <span class="stat-value" id="statTotal">0</span>
+            <span class="stat-label">Всего заявок</span>
+          </div>
+          <div class="stat-card stat-hot">
+            <span class="stat-icon">🔥</span>
+            <span class="stat-value" id="statHot">0</span>
+            <span class="stat-label">Горячие</span>
+          </div>
+          <div class="stat-card stat-warm">
+            <span class="stat-icon">🌡</span>
+            <span class="stat-value" id="statWarm">0</span>
+            <span class="stat-label">Тёплые</span>
+          </div>
+          <div class="stat-card stat-cold">
+            <span class="stat-icon">❄</span>
+            <span class="stat-value" id="statCold">0</span>
+            <span class="stat-label">Холодные</span>
+          </div>
+        </div>
+        <div class="leads-table-wrap">
+          <table class="leads-table leads-table-priority">
+            <thead>
+              <tr>
+                <th>Приоритет</th>
+                <th>Клиент</th>
+                <th>Компания</th>
+                <th>Бюджет</th>
+                <th>Температура</th>
+                <th>Статус</th>
+                <th>Отдел</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="leadsTableBody"></tbody>
+          </table>
+          <p id="leadsEmpty" class="leads-empty" style="display:none">Заявок пока нет</p>
+        </div>
+      </section>
+      <section id="configTab" class="tab-content">
+        <h2>Настройки (admin_configs)</h2>
+        <div class="config-layout">
+          <div class="config-table-wrap">
+            <table class="config-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Ключ</th>
+                  <th>Значение</th>
+                  <th>Описание</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="configTableBody"></tbody>
+            </table>
+            <p id="configEmpty" class="config-empty" style="display:none">Настроек пока нет</p>
+          </div>
+          <aside class="config-toolbar">
+            <button type="button" id="configAddBtn" class="toolbar-btn toolbar-add">Добавить</button>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="configModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h3 id="configModalTitle">Редактирование</h3>
+      <form id="configForm">
+        <input type="hidden" id="configId">
+        <div class="field">
+          <label for="configKey">Ключ</label>
+          <input type="text" id="configKey" name="key" required>
+        </div>
+        <div class="field">
+          <label for="configValue">Значение (JSON)</label>
+          <textarea id="configValue" name="value" rows="4"></textarea>
+        </div>
+        <div class="field">
+          <label for="configDesc">Описание</label>
+          <input type="text" id="configDesc" name="description">
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-submit">Сохранить</button>
+          <button type="button" id="configModalCancel" class="btn-cancel">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="statsModal" class="modal modal-fullscreen" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="stats-modal-content">
+      <div class="stats-modal-header">
+        <h2>Статистика пользователей на странице заказа</h2>
+        <button type="button" id="statsModalClose" class="btn-close-stats">&times;</button>
+      </div>
+      <div class="stats-body">
+        <section class="stats-time-section">
+          <h3>Время на странице</h3>
+          <div class="stats-time-grid">
+            <div class="stats-time-card">
+              <span class="stats-period">За день</span>
+              <span class="stats-max" id="statsDayMax">—</span>
+              <span class="stats-avg" id="statsDayAvg">—</span>
+            </div>
+            <div class="stats-time-card">
+              <span class="stats-period">За неделю</span>
+              <span class="stats-max" id="statsWeekMax">—</span>
+              <span class="stats-avg" id="statsWeekAvg">—</span>
+            </div>
+            <div class="stats-time-card">
+              <span class="stats-period">За месяц</span>
+              <span class="stats-max" id="statsMonthMax">—</span>
+              <span class="stats-avg" id="statsMonthAvg">—</span>
+            </div>
+          </div>
+        </section>
+        <section class="stats-heatmap-section">
+          <h3>Heatmap — популярные зоны курсора</h3>
+          <div class="heatmap-wrap">
+            <canvas id="heatmapCanvas"></canvas>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="leadViewModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-content-wide">
+      <div class="lead-view-header">
+        <h3 id="leadViewTitle">Заявка</h3>
+        <div class="lead-view-actions">
+          <button type="button" id="leadViewEdit" class="toolbar-btn">Редактировать</button>
+          <button type="button" id="leadViewClose" class="btn-cancel">Закрыть</button>
+        </div>
+      </div>
+      <div id="leadViewBody" class="lead-view-body"></div>
+    </div>
+  </div>
+
+  <div id="leadModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-content-wide">
+      <h3 id="leadModalTitle">Добавить заявку</h3>
+      <form id="leadForm">
+        <input type="hidden" id="leadId">
+        <div class="form-row">
+          <div class="field">
+            <label for="leadName">Имя</label>
+            <input type="text" id="leadName" name="name" required>
+          </div>
+          <div class="field">
+            <label for="leadSurname">Фамилия</label>
+            <input type="text" id="leadSurname" name="surname" required>
+          </div>
+          <div class="field">
+            <label for="leadPatronymic">Отчество</label>
+            <input type="text" id="leadPatronymic" name="patronymic">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="leadBudget">Бюджет</label>
+            <input type="text" id="leadBudget" name="budget">
+          </div>
+          <div class="field">
+            <label for="leadTaskType">Тип задачи</label>
+            <input type="text" id="leadTaskType" name="task_type">
+          </div>
+        </div>
+        <div class="field">
+          <label for="leadComments">Комментарии</label>
+          <textarea id="leadComments" name="comments" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-submit">Сохранить</button>
+          <button type="button" id="leadModalCancel" class="btn-cancel">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

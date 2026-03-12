@@ -1,9 +1,10 @@
 const API_BASE = '/api';
 
 let pageLoadTime = 0;
-let buttonClicks = [];
-let cursorHovers = [];
+let buttonClicks = {};
+let cursorPositions = [];
 let returnCount = 0;
+let lastCursor = { x: 0, y: 0 };
 
 function initBehaviorTracking() {
   pageLoadTime = Date.now();
@@ -12,23 +13,43 @@ function initBehaviorTracking() {
     if (document.visibilityState === 'visible') returnCount++;
   });
   document.addEventListener('click', (e) => {
-    buttonClicks.push({ el: e.target.tagName, id: e.target.id || '', time: Date.now() - pageLoadTime });
+    const key = e.target.id ? `#${e.target.id}` : (e.target.name ? `[name="${e.target.name}"]` : e.target.tagName.toLowerCase());
+    buttonClicks[key] = (buttonClicks[key] || 0) + 1;
   });
-  let hoverThrottle = 0;
-  document.addEventListener('mousemove', () => {
-    if (Date.now() - hoverThrottle < 500) return;
-    hoverThrottle = Date.now();
-    cursorHovers.push({ x: Date.now() % 100, y: (Date.now() % 100) + 100 });
-    if (cursorHovers.length > 50) cursorHovers = cursorHovers.slice(-50);
+  document.addEventListener('mousemove', (e) => {
+    lastCursor = { x: e.clientX, y: e.clientY };
   });
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const pos = { x: lastCursor.x, y: lastCursor.y };
+    cursorPositions.push(pos);
+    if (cursorPositions.length > 3600) cursorPositions = cursorPositions.slice(-3600);
+    sendBehaviorMetrics([pos]);
+  }, 1000);
+}
+
+function sendBehaviorMetrics(cursorBatch = []) {
+  const timeOnPage = Math.floor((Date.now() - pageLoadTime) / 1000);
+  const payload = {
+    application_id: 0,
+    time_on_page: timeOnPage,
+    buttons_clicked: JSON.stringify(buttonClicks),
+    cursor_positions: JSON.stringify(cursorBatch),
+    return_frequency: returnCount,
+  };
+  fetch(`${API_BASE}/behavior-metrics/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
 }
 
 function getBehaviorPayload() {
   const timeOnPage = Math.floor((Date.now() - pageLoadTime) / 1000);
   return {
     time_on_page_seconds: timeOnPage,
-    buttons_clicked: JSON.stringify(buttonClicks.slice(-20)),
-    cursor_hover_locations: JSON.stringify(cursorHovers.slice(-20)),
+    buttons_clicked: JSON.stringify(buttonClicks),
+    cursor_hover_locations: JSON.stringify(cursorPositions.slice(-100)),
     return_frequency: returnCount,
   };
 }

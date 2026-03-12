@@ -88,6 +88,20 @@ body {
   letter-spacing: 0.15em;
 }
 
+.admin-link {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  letter-spacing: 0.1em;
+  transition: color 0.2s;
+}
+
+.admin-link:hover {
+  color: var(--gold-solid);
+}
+
 .form {
   background: var(--bg-card);
   border: 1px solid var(--border);

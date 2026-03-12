@@ -257,3 +257,143 @@
    - После npm run build — минификация и хеши
 
 7. **Nginx**: volume ./frontend/dist → /usr/share/nginx/html, location / с try_files
+
+---
+
+## Версия 1.7 - 11.03.2026 11:15
+
+### Промпт:
+Админ-панель с JWT авторизацией. Логин/пароль, JWT токен. Страница входа с кнопкой «Зарегистрироваться» только если админов в БД нет.
+
+### Что сделано:
+
+1. **Модель Admin** (`backend/models/admin.py`):
+   - Таблица admins: id, username, password_hash, created_at
+   - AdminCRUD: create, get_by_id, get_by_username, count
+
+2. **Auth** (`backend/core/auth.py`):
+   - bcrypt для хеширования паролей
+   - JWT: create_token, decode_token (HS256, 24ч)
+   - JWT_SECRET из env
+
+3. **Роуты auth** (`backend/routes/auth.py`):
+   - GET /api/auth/admins-exist → {count, can_register}
+   - POST /api/auth/login → {access_token}
+   - POST /api/auth/register → {access_token} (только если count=0)
+   - GET /api/auth/me → текущий админ (защищён)
+
+4. **Защита роутов**:
+   - leads, lead-behaviors, admin-config (кроме GET /key/{key}) — требуют JWT
+   - submit — публичный
+
+5. **Фронтенд админ-панель** (`frontend/admin/`):
+   - /admin/ — страница входа или панель
+   - При отсутствии токена — форма входа
+   - Кнопка «Зарегистрироваться» показывается только при can_register=true
+   - После входа — список заявок (leads)
+   - Токен в localStorage
+
+6. **Vite multi-page**: admin/index.html в build
+
+7. **Docker**: JWT_SECRET в .env и docker-compose
+
+---
+
+## Версия 1.8 - 12.03.2026
+
+### Промпт:
+Backend продолжение. В админ-панели вместо окошка ввода списка услуг — блок редактирования таблицы admin_configs с панелью инструментов. Визуальный CRUD-интерфейс для admin_configs (услуги и др.).
+
+### Что сделано:
+
+1. **Секция «Настройки (admin_configs)» в админ-панели:**
+   - Таблица: ID, Ключ, Значение, Описание, Действия (Изм., Удал.)
+   - Панель инструментов справа: кнопки «Добавить», «Обновить»
+
+2. **CRUD:**
+   - Добавление: модалка с полями key, value (JSON), description → POST /api/admin-config/
+   - Редактирование: модалка (key read-only) → PATCH /api/admin-config/{id}
+   - Удаление: подтверждение → DELETE /api/admin-config/{id}
+
+3. **Стили:**
+   - config-table, config-toolbar, modal в admin.css
+   - Соответствие стилю проекта (gold, dark theme)
+
+4. **Сборка:** frontend пересобран
+
+### Статус:
+- ✅ CRUD для admin_configs в админ-панели
+- ✅ Управление услугами (services), budget_ranges и др. через таблицу
+
+---
+
+## Версия 1.9 - 12.03.2026
+
+### Промпт:
+Backend продолжение. Скрипт сбора мета-информации на основной странице: время на странице (секунды), клики по кнопкам, позиция курсора каждую секунду (для heatmap). Отправка раз в секунду на POST /api/behavior-metrics/. application_id и return_frequency = 0. Nginx: base URL для проксирования /api/.
+
+### Что сделано:
+
+1. **Backend:**
+   - Модель `BehaviorMetric` (application_id, time_on_page, buttons_clicked, cursor_positions, return_frequency, created_at)
+   - Роут POST `/api/behavior-metrics/` (без авторизации)
+   - Таблица `behavior_metrics` создаётся при старте
+
+2. **Frontend (main.js):**
+   - `buttonClicks` — объект {селектор: количество} для подсчёта кликов
+   - `cursorPositions` — массив {x, y} каждую секунду (для heatmap)
+   - `sendBehaviorMetrics()` — POST каждую секунду на `/api/behavior-metrics/`
+   - `getBehaviorPayload()` обновлён под новую структуру (submit формы)
+
+3. **URL:** `/api/behavior-metrics/` — nginx проксирует location /api/ на backend/api/
+
+### Статус:
+- ✅ Endpoint behavior-metrics
+- ✅ Сбор метрик и отправка раз в секунду
+
+---
+
+## Версия 1.10 - 12.03.2026
+
+### Промпт:
+В админ-панели добавить кнопку, открывающую полноэкранное модальное окно со статистикой пользователей: среднее/макс время на странице за день, неделю, месяц; heatmap координат курсора (2D scatter с кружками).
+
+### Что сделано:
+
+1. **Кнопка «Статистика пользователей»** в секции заявок
+2. **Модальное окно на весь экран** с двумя секциями:
+   - Время на странице: 3 карточки (день/неделя/месяц) — макс и среднее время
+   - Heatmap: canvas с кружками, размер/прозрачность = частота в ячейке сетки 20px
+3. **Данные:** GET /api/behavior-metrics/ (до 5k записей), GET /api/behavior-metrics/heatmap/aggregate
+4. **Закрытие:** кнопка ×, клик по backdrop, Escape
+
+### Статус:
+- ✅ Кнопка «Статистика пользователей»
+- ✅ Модальное окно: время на странице (день/неделя/месяц), heatmap курсора
+
+---
+
+## Версия 1.11 - 12.03.2026
+
+### Промпт:
+Подредактировать README.md по WORK_LOG.md, проверить .gitignore, запушить в ветку autopremium-full на GitHub.
+
+### Что сделано:
+
+1. **Обновлён README.md:**
+   - Добавлены API endpoints: behavior-metrics, auth (login, register, admins-exist, me)
+   - Добавлена секция «Админ-панель» с описанием JWT, CRUD, статистики, heatmap
+   - Добавлена переменная JWT_SECRET в конфигурацию .env
+   - Обновлена структура проекта: core/auth.py, models/Admin, BehaviorMetric, frontend/admin/
+   - Обновлены планы: отмечены выполненные (админ-панель, CRUD, статистика, heatmap)
+
+2. **Дополнен .gitignore:**
+   - frontend/dist/ — сборка фронта
+   - __pycache__/, *.pyc, *.pyo — Python
+   - venv/, .venv/, *.egg-info/, .pytest_cache/, .coverage, htmlcov/
+   - .cursor/
+   - Удалён .dockerignore из исключений (должен коммититься)
+
+3. **Push в GitHub:**
+   - Ветка autopremium-full
+   - Репозиторий: https://github.com/alexklychnikov-ui/autoPremium
